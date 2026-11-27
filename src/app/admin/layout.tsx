@@ -1,0 +1,4 @@
+import Link from "next/link";
+import { requireAdmin } from "@/lib/admin-auth";
+const links = [["Dashboard", "/admin"], ["Articles", "/admin/articles"], ["New article", "/admin/articles/new"], ["Media", "/admin/media"], ["Audit log", "/admin/audit"]] as const;
+export default async function AdminLayout({ children }: { children: React.ReactNode }) { const session = await requireAdmin(); return <div className="min-h-screen bg-slate-100"><aside className="fixed inset-y-0 w-64 bg-slate-950 p-6 text-white"><Link href="/admin" className="text-xl font-black">The<span className="text-sky-400">Info</span>Mix CMS</Link><nav className="mt-10 grid gap-1">{links.map(([label, href]) => <Link className="rounded px-3 py-2 text-sm hover:bg-slate-800" href={href} key={href}>{label}</Link>)}</nav><p className="absolute bottom-6 text-xs text-slate-400">Signed in as {session.sub.slice(0, 8)}</p></aside><main className="ml-64 min-h-screen p-8">{children}</main></div>; }
