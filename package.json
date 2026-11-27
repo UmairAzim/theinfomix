@@ -12,6 +12,8 @@
     "prisma:deploy": "prisma migrate deploy"
   },
   "dependencies": {
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11",
     "@prisma/client": "6.14.0",
     "bcryptjs": "2.4.3",
     "jose": "5.10.0",

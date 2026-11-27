@@ -10,7 +10,7 @@ The schema covers users, RBAC, sessions, editorial profiles, articles/translatio
 
 ## Local setup
 
-1. Copy `.env.example` to `.env` and populate a Neon development branch's pooled `DATABASE_URL` and direct `DIRECT_URL`.
+1. Copy `.env.example` to `.env` and populate a Neon development branch's pooled `DATABASE_URL` and direct `DATABASE_URL_UNPOOLED`.
 2. Run `npm install` and `npm run prisma:generate`.
 3. Run `npm run prisma:deploy` to apply committed migrations (or `npm run prisma:migrate -- --name descriptive_change` for a new local migration).
 4. Run `npm run dev`.
