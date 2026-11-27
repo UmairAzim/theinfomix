@@ -1,0 +1,5 @@
+import { ArticleCard } from "@/components/article-card";
+import { prisma } from "@/lib/prisma";
+import { latestArticles } from "@/lib/content";
+export const dynamic = "force-dynamic";
+export default async function AuthorPage({ params }: { params: Promise<{ slug: string }> }) { const { slug } = await params; let author: { bio: string | null; slug: string } | null = null; try { author = await prisma.authorProfile.findUnique({ where: { slug }, select: { bio: true, slug: true } }); } catch {} const articles = await latestArticles(12); return <main className="mx-auto max-w-7xl px-5 py-16"><p className="text-xs font-bold uppercase tracking-widest text-sky-700">Author</p><h1 className="mt-3 text-5xl font-black">{author?.slug ?? slug}</h1>{author?.bio && <p className="mt-5 max-w-2xl text-lg text-slate-600">{author.bio}</p>}<div className="mt-10 grid gap-8 md:grid-cols-3">{articles.filter((article) => article.authors.some(({ author: item }) => item.slug === slug)).map((article) => <ArticleCard key={article.id} article={article} />)}</div></main>; }

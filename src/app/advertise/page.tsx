@@ -1,0 +1,2 @@
+export const metadata = { title: "Advertise With Us" };
+export default function AdvertisePage() { return <main className="mx-auto max-w-4xl px-5 py-16"><h1 className="text-5xl font-black">Advertise with us</h1><p className="mt-6 text-lg leading-8 text-slate-700">Partner with a growing audience interested in global affairs, travel, technology and practical information. Contact us to discuss responsible, clearly labelled opportunities.</p></main>; }

@@ -1,0 +1,2 @@
+export const metadata = { title: "Careers" };
+export default function CareersPage() { return <main className="mx-auto max-w-4xl px-5 py-16"><h1 className="text-5xl font-black">Careers</h1><p className="mt-6 text-lg leading-8 text-slate-700">We&apos;re building a thoughtful global newsroom and information platform. Future editorial, research, product and engineering roles will be published here.</p></main>; }

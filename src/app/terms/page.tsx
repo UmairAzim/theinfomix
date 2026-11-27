@@ -1,0 +1,2 @@
+export const metadata = { title: "Terms and Conditions" };
+export default function TermsPage() { return <main className="mx-auto max-w-4xl px-5 py-16"><h1 className="text-5xl font-black">Terms and Conditions</h1><div className="mt-7 space-y-5 leading-8 text-slate-700"><p>TheInfoMix content is provided for general information. It is not legal, medical, financial, immigration, or investment advice.</p><p>Content may not be republished without permission except where applicable law permits. We may update these terms as the service evolves.</p></div></main>; }
