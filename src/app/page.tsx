@@ -1,0 +1,4 @@
+const foundations = ["Editorial workflow", "Multilingual publishing", "Country intelligence", "Secure media library"];
+export default function Home() {
+  return <main className="mx-auto max-w-5xl px-6 py-24"><p className="text-sm font-semibold uppercase tracking-[.2em] text-cyan-700">TheInfoMix.com</p><h1 className="mt-5 max-w-3xl text-5xl font-bold tracking-tight sm:text-7xl">Information, with context.</h1><p className="mt-7 max-w-2xl text-lg leading-8 text-slate-600">The editorial platform foundation is live. Public stories, country profiles, and trusted reporting are coming next.</p><section className="mt-16 grid gap-4 sm:grid-cols-2">{foundations.map((item) => <div key={item} className="rounded-xl border border-slate-200 bg-white p-6 font-medium shadow-sm">{item}</div>)}</section></main>;
+}

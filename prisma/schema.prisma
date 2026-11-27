@@ -1,0 +1,313 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  INVITED
+}
+enum ContentStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+  REJECTED
+}
+enum CommentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SPAM
+}
+enum MediaKind {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+}
+enum AiStatus {
+  REQUESTED
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  passwordHash String?
+  displayName String
+  status UserStatus @default(ACTIVE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  roles UserRole[]
+  sessions Session[]
+  author AuthorProfile?
+  comments Comment[]
+  auditLogs AuditLog[] @relation("AuditActor")
+  @@index([status, createdAt])
+}
+model Role {
+  id String @id @default(cuid())
+  key String @unique
+  name String
+  users UserRole[]
+  permissions RolePermission[]
+}
+model Permission {
+  id String @id @default(cuid())
+  key String @unique
+  description String?
+  roles RolePermission[]
+}
+model UserRole {
+  userId String
+  roleId String
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  role Role @relation(fields:[roleId], references:[id], onDelete:Cascade)
+  @@id([userId, roleId])
+}
+model RolePermission {
+  roleId String
+  permissionId String
+  role Role @relation(fields:[roleId], references:[id], onDelete:Cascade)
+  permission Permission @relation(fields:[permissionId], references:[id], onDelete:Cascade)
+  @@id([roleId, permissionId])
+}
+model Session {
+  id String @id @default(cuid())
+  userId String
+  tokenHash String @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  @@index([userId, expiresAt])
+}
+model AuthorProfile {
+  id String @id @default(cuid())
+  userId String @unique
+  slug String @unique
+  bio String?
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  articles ArticleAuthor[]
+}
+model Locale {
+  code String @id
+  name String
+  isDefault Boolean @default(false)
+  articles ArticleTranslation[]
+  categories CategoryTranslation[]
+}
+model Category {
+  id String @id @default(cuid())
+  parentId String?
+  slug String @unique
+  sortOrder Int @default(0)
+  parent Category? @relation("CategoryTree", fields:[parentId], references:[id])
+  children Category[] @relation("CategoryTree")
+  translations CategoryTranslation[]
+  articles ArticleCategory[]
+  @@index([parentId, sortOrder])
+}
+model CategoryTranslation {
+  id String @id @default(cuid())
+  categoryId String
+  localeCode String
+  name String
+  category Category @relation(fields:[categoryId], references:[id], onDelete:Cascade)
+  locale Locale @relation(fields:[localeCode], references:[code])
+  @@unique([categoryId, localeCode])
+}
+model Tag {
+  id String @id @default(cuid())
+  slug String @unique
+  label String
+  articles ArticleTag[]
+}
+model Country {
+  id String @id @default(cuid())
+  iso2 String @unique
+  iso3 String @unique
+  region String?
+  profiles CountryProfile[]
+  articles ArticleCountry[]
+}
+model CountryProfile {
+  id String @id @default(cuid())
+  countryId String
+  localeCode String
+  name String
+  facts Json?
+  updatedAt DateTime @updatedAt
+  country Country @relation(fields:[countryId], references:[id], onDelete:Cascade)
+  @@unique([countryId, localeCode])
+}
+model Article {
+  id String @id @default(cuid())
+  slug String @unique
+  status ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  scheduledFor DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  translations ArticleTranslation[]
+  authors ArticleAuthor[]
+  categories ArticleCategory[]
+  tags ArticleTag[]
+  countries ArticleCountry[]
+  revisions ArticleRevision[]
+  workflow WorkflowAction[]
+  comments Comment[]
+  gallery ArticleMedia[]
+  seo SeoMetadata?
+  metrics ArticleMetric[]
+  @@index([status, publishedAt])
+  @@index([scheduledFor])
+}
+model ArticleTranslation {
+  id String @id @default(cuid())
+  articleId String
+  localeCode String
+  title String
+  excerpt String?
+  body String
+  seoTitle String?
+  seoDescription String?
+  article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+  locale Locale @relation(fields:[localeCode], references:[code])
+  @@unique([articleId, localeCode])
+  @@index([localeCode, title])
+}
+model ArticleAuthor {
+  articleId String
+  authorId String
+  displayOrder Int @default(0)
+  article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+  author AuthorProfile @relation(fields:[authorId], references:[id], onDelete:Cascade)
+  @@id([articleId, authorId])
+}
+model ArticleCategory {
+  articleId String
+  categoryId String
+  article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+  category Category @relation(fields:[categoryId], references:[id], onDelete:Cascade)
+  @@id([articleId, categoryId])
+}
+model ArticleTag {
+  articleId String
+  tagId String
+  article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+  tag Tag @relation(fields:[tagId], references:[id], onDelete:Cascade)
+  @@id([articleId, tagId])
+}
+model ArticleCountry {
+  articleId String
+  countryId String
+  article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+  country Country @relation(fields:[countryId], references:[id], onDelete:Cascade)
+  @@id([articleId, countryId])
+}
+model ArticleRevision {
+  id String @id @default(cuid())
+  articleId String
+  authorId String
+  version Int
+  snapshot Json
+  createdAt DateTime @default(now())
+  article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+  @@unique([articleId, version])
+}
+model WorkflowAction {
+  id String @id @default(cuid())
+  articleId String
+  actorId String
+  fromStatus ContentStatus?
+  toStatus ContentStatus
+  note String?
+  createdAt DateTime @default(now())
+  article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+  @@index([articleId, createdAt])
+}
+model Media {
+  id String @id @default(cuid())
+  kind MediaKind
+  provider String
+  storageKey String @unique
+  url String
+  altText String?
+  metadata Json?
+  createdAt DateTime @default(now())
+  articleMedia ArticleMedia[]
+}
+model ArticleMedia {
+  articleId String
+  mediaId String
+  caption String?
+  displayOrder Int @default(0)
+  article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+  media Media @relation(fields:[mediaId], references:[id], onDelete:Cascade)
+  @@id([articleId, mediaId])
+}
+model Comment {
+  id String @id @default(cuid())
+  articleId String
+  userId String?
+  parentId String?
+  body String
+  status CommentStatus @default(PENDING)
+  createdAt DateTime @default(now())
+  article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+  user User? @relation(fields:[userId], references:[id], onDelete:SetNull)
+  parent Comment? @relation("CommentThread", fields:[parentId], references:[id])
+  replies Comment[] @relation("CommentThread")
+  @@index([articleId, status, createdAt])
+}
+model ArticleMetric {
+  id String @id @default(cuid())
+  articleId String
+  bucketStart DateTime
+  views Int @default(0)
+  score Float @default(0)
+  article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+  @@unique([articleId, bucketStart])
+  @@index([bucketStart, score])
+}
+model SeoMetadata {
+  id String @id @default(cuid())
+  articleId String @unique
+  robots String?
+  structuredData Json?
+  article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+}
+model AiContentRecord {
+  id String @id @default(cuid())
+  articleId String?
+  requestedById String
+  purpose String
+  model String
+  input Json
+  output Json?
+  status AiStatus @default(REQUESTED)
+  createdAt DateTime @default(now())
+  completedAt DateTime?
+  @@index([status, createdAt])
+}
+model AuditLog {
+  id String @id @default(cuid())
+  actorId String?
+  action String
+  entityType String
+  entityId String?
+  metadata Json?
+  createdAt DateTime @default(now())
+  actor User? @relation("AuditActor", fields:[actorId], references:[id], onDelete:SetNull)
+  @@index([entityType, entityId, createdAt])
+}
