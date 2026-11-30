@@ -1,5 +1,17 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { ArticleComposer } from "@/components/article-composer";
 import { updateArticle } from "../../actions";
+
 export const dynamic = "force-dynamic";
-export default async function EditArticle({ params }: { params: Promise<{ id: string }> }) { const article = await prisma.article.findUnique({ where: { id: (await params).id }, include: { translations: { where: { localeCode: "en" }, take: 1 } } }); if (!article) notFound(); const translation = article.translations[0]; return <><h1 className="text-4xl font-black">Edit article</h1><form action={updateArticle} className="mt-8 max-w-4xl space-y-5 rounded-lg bg-white p-6 shadow-sm"><input type="hidden" name="articleId" value={article.id} /><input className="w-full rounded border p-3 text-xl font-bold" name="title" defaultValue={translation?.title} required /><input className="w-full rounded border p-3" name="slug" defaultValue={article.slug} required /><textarea className="w-full rounded border p-3" name="excerpt" rows={3} defaultValue={translation?.excerpt ?? ""} /><textarea className="min-h-96 w-full rounded border p-3 font-mono" name="body" required defaultValue={translation?.body} /><p className="text-sm text-slate-500">Use <code>## Heading</code> for sections. Each save creates an immutable revision entry.</p><button className="rounded bg-slate-950 px-5 py-3 font-semibold text-white">Save changes</button></form></>; }
+
+export default async function EditArticle({ params }: { params: Promise<{ id: string }> }) {
+  const id = (await params).id;
+  const [article, categories] = await Promise.all([
+    prisma.article.findUnique({ where: { id }, include: { translations: { where: { localeCode: "en" }, take: 1 }, categories: { take: 1 }, gallery: { include: { media: true }, orderBy: { displayOrder: "asc" }, take: 1 } } }),
+    prisma.category.findMany({ include: { translations: { where: { localeCode: "en" }, take: 1 } }, orderBy: { sortOrder: "asc" } }),
+  ]);
+  if (!article) notFound();
+  const translation = article.translations[0];
+  return <ArticleComposer action={updateArticle} categories={categories.map((category) => ({ id: category.id, label: category.translations[0]?.name ?? category.slug }))} initial={{ id: article.id, title: translation?.title, slug: article.slug, excerpt: translation?.excerpt ?? "", body: translation?.body ?? "", categoryId: article.categories[0]?.categoryId, mediaId: article.gallery[0]?.mediaId, imageUrl: article.gallery[0]?.media.url }} />;
+}
