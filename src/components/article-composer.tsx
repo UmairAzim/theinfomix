@@ -17,20 +17,75 @@ export function ArticleComposer({ action, categories, initial = {} }: Props) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [previewHtml, setPreviewHtml] = useState(initial.body || "<p>Start writing your article…</p>");
-  useEffect(() => {
-    if (editor.current) editor.current.innerHTML = initial.body || "<p>Start writing your article…</p>";
-  }, [initial.body]);
+
+  useEffect(() => { if (editor.current) editor.current.innerHTML = initial.body || "<p>Start writing your article…</p>"; }, [initial.body]);
   const sync = () => { if (editor.current && body.current) { body.current.value = editor.current.innerHTML; setPreviewHtml(editor.current.innerHTML); } };
   const command = (name: string, value?: string) => { editor.current?.focus(); document.execCommand(name, false, value); sync(); };
   const preserveSelection = (event: React.MouseEvent<HTMLButtonElement>) => event.preventDefault();
-  const upload = async (file?: File) => { if (!file) return; setUploading(true); const data = new FormData(); data.set("file", file); data.set("altText", file.name.replace(/\.[^.]+$/, "")); const response = await fetch("/api/admin/media", { method: "POST", body: data }); const result = await response.json(); setUploading(false); if (!response.ok) return alert(result.error || "Upload failed."); setImage(result.media.url); setMediaId(result.media.id); command("insertHTML", `<figure><img src="${result.media.url}" alt="${result.media.altText || ""}"><figcaption>Image caption</figcaption></figure>`); };
-  const aiDraft = async () => { const topic = window.prompt("What should the article cover?"); if (!topic) return; setGenerating(true); const response = await fetch("/api/admin/ai-draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic }) }); const result = await response.json(); setGenerating(false); if (!response.ok) return alert(result.error || "AI draft generation failed."); const form = editor.current?.closest("form"); const title = form?.querySelector<HTMLInputElement>("[name=title]"); const excerpt = form?.querySelector<HTMLTextAreaElement>("[name=excerpt]"); if (title) title.value = result.draft.title; if (excerpt) excerpt.value = result.draft.excerpt || ""; if (editor.current) editor.current.innerHTML = result.draft.html; sync(); };
-  const save = async (event: React.FormEvent<HTMLFormElement>) => { event.preventDefault(); sync(); setSaving(true); setSaveError(""); try { const result = await action(new FormData(event.currentTarget)); router.push(result.redirectTo); router.refresh(); } catch { setSaveError("The article could not be saved. Check required fields, your session, and media settings, then try again."); setSaving(false); } };
-  const tools: [string, () => void, string][] = [["H2", () => command("formatBlock", "<h2>"), ""], ["H3", () => command("formatBlock", "<h3>"), ""], ["B", () => command("bold"), "font-bold"], ["I", () => command("italic"), "italic"], ["U", () => command("underline"), "underline"], ["• List", () => command("insertUnorderedList"), ""], ["1. List", () => command("insertOrderedList"), ""], ["Quote", () => command("formatBlock", "<blockquote>"), ""], ["Link", () => { const url = window.prompt("Link URL"); if (url) command("createLink", url); }, ""], ["Rule", () => command("insertHorizontalRule"), ""], ["Table", () => command("insertHTML", "<table><thead><tr><th>Heading</th></tr></thead><tbody><tr><td>Cell</td></tr></tbody></table>"), ""], ["Undo", () => command("undo"), ""], ["Redo", () => command("redo"), ""]];
-  return <form className="mt-8 max-w-5xl space-y-5 rounded-lg bg-white p-6 shadow-sm" onSubmit={save}>
-    {initial.id && <input type="hidden" name="articleId" value={initial.id} />}<div className="flex flex-wrap justify-between gap-3"><h1 className="text-4xl font-black">{initial.id ? "Edit article" : "New article"}</h1><button type="button" onClick={aiDraft} disabled={generating} className="rounded bg-sky-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{generating ? "Creating draft…" : "Create with AI"}</button></div>
+  const selectedFigure = () => {
+    const node = window.getSelection()?.anchorNode;
+    const element = node instanceof Element ? node : node?.parentElement;
+    return element?.closest("figure") ?? null;
+  };
+  const addLink = (internal = false) => {
+    const url = window.prompt(internal ? "Internal article path (for example /category/world/article-slug)" : "External link URL (https://…)");
+    if (!url) return;
+    if (internal && !url.startsWith("/")) return alert("Internal links must start with /.");
+    if (!internal && !/^https?:\/\//i.test(url)) return alert("External links must start with http:// or https://.");
+    command("createLink", url);
+  };
+  const addVideo = () => {
+    const url = window.prompt("YouTube or Vimeo video URL");
+    if (!url) return;
+    try {
+      const parsed = new URL(url);
+      let embed = "";
+      if (parsed.hostname.includes("youtube.com")) { const id = parsed.searchParams.get("v") || parsed.pathname.split("/").filter(Boolean).pop(); if (id) embed = `https://www.youtube-nocookie.com/embed/${id}`; }
+      if (parsed.hostname === "youtu.be") { const id = parsed.pathname.slice(1); if (id) embed = `https://www.youtube-nocookie.com/embed/${id}`; }
+      if (parsed.hostname.includes("vimeo.com")) { const id = parsed.pathname.split("/").filter(Boolean).pop(); if (id) embed = `https://player.vimeo.com/video/${id}`; }
+      if (!embed) return alert("Use a valid YouTube or Vimeo URL.");
+      command("insertHTML", `<figure class="video"><iframe src="${embed}" title="Embedded video" loading="lazy" allowfullscreen></iframe><figcaption>Video caption</figcaption></figure>`);
+    } catch { alert("Use a valid YouTube or Vimeo URL."); }
+  };
+  const upload = async (file?: File) => {
+    if (!file) return;
+    setUploading(true);
+    const data = new FormData(); data.set("file", file); data.set("altText", file.name.replace(/\.[^.]+$/, ""));
+    const response = await fetch("/api/admin/media", { method: "POST", body: data });
+    const result = await response.json(); setUploading(false);
+    if (!response.ok) return alert(result.error || "Upload failed.");
+    setImage(result.media.url); setMediaId(result.media.id);
+    command("insertHTML", `<figure data-align="wide"><img src="${result.media.url}" alt="${result.media.altText || ""}"><figcaption>Write an image caption</figcaption></figure>`);
+  };
+  const aiDraft = async () => {
+    const topic = window.prompt("What should the article cover?"); if (!topic) return;
+    setGenerating(true);
+    const response = await fetch("/api/admin/ai-draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic }) });
+    const result = await response.json(); setGenerating(false);
+    if (!response.ok) return alert(result.error || "AI draft generation failed.");
+    const form = editor.current?.closest("form"); const title = form?.querySelector<HTMLInputElement>("[name=title]"); const excerpt = form?.querySelector<HTMLTextAreaElement>("[name=excerpt]");
+    if (title) title.value = result.draft.title; if (excerpt) excerpt.value = result.draft.excerpt || "";
+    if (editor.current) editor.current.innerHTML = result.draft.html; sync();
+  };
+  const save = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); sync(); setSaving(true); setSaveError("");
+    try { const result = await action(new FormData(event.currentTarget)); router.push(result.redirectTo); router.refresh(); }
+    catch { setSaveError("The article could not be saved. Check required fields, your session, and media settings, then try again."); setSaving(false); }
+  };
+  const tools: [string, () => void, string][] = [
+    ["H2", () => command("formatBlock", "<h2>"), ""], ["H3", () => command("formatBlock", "<h3>"), ""],
+    ["Bold", () => command("bold"), "font-bold"], ["Italic", () => command("italic"), "italic"], ["Underline", () => command("underline"), "underline"],
+    ["Bullets", () => command("insertUnorderedList"), ""], ["Numbered", () => command("insertOrderedList"), ""], ["Quote", () => command("formatBlock", "<blockquote>"), ""],
+    ["External link", () => addLink(), ""], ["Internal link", () => addLink(true), ""], ["Rule", () => command("insertHorizontalRule"), ""],
+    ["Table", () => command("insertHTML", "<table><thead><tr><th>Heading 1</th><th>Heading 2</th><th>Heading 3</th></tr></thead><tbody><tr><td>Cell</td><td>Cell</td><td>Cell</td></tr><tr><td>Cell</td><td>Cell</td><td>Cell</td></tr></tbody></table><p><br></p>"), ""],
+    ["Video", addVideo, ""], ["Align left", () => { const figure = selectedFigure(); if (!figure) return alert("Place the cursor in an image or video first."); figure.setAttribute("data-align", "left"); sync(); }, ""],
+    ["Align center", () => { const figure = selectedFigure(); if (!figure) return alert("Place the cursor in an image or video first."); figure.setAttribute("data-align", "center"); sync(); }, ""], ["Align wide", () => { const figure = selectedFigure(); if (!figure) return alert("Place the cursor in an image or video first."); figure.setAttribute("data-align", "wide"); sync(); }, ""],
+    ["Undo", () => command("undo"), ""], ["Redo", () => command("redo"), ""],
+  ];
+  return <form className="mt-8 max-w-6xl space-y-5 rounded-lg bg-white p-6 shadow-sm" onSubmit={save}>
+    {initial.id && <input type="hidden" name="articleId" value={initial.id} />}<div className="flex flex-wrap justify-between gap-3"><div><h1 className="text-4xl font-black">{initial.id ? "Edit article" : "New article"}</h1><p className="mt-1 text-sm text-slate-600">Use the live preview to review formatting before saving.</p></div><button type="button" onClick={aiDraft} disabled={generating} className="rounded bg-sky-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{generating ? "Creating draft…" : "Create with AI"}</button></div>
     <input className="w-full rounded border p-3 text-xl font-bold" name="title" defaultValue={initial.title} required placeholder="Headline" /><div className="grid gap-4 md:grid-cols-2"><input className="rounded border p-3" name="slug" defaultValue={initial.slug} required={!!initial.id} placeholder="Optional URL slug" /><select className="rounded border p-3" name="categoryId" defaultValue={initial.categoryId ?? ""}><option value="">Choose a category</option>{categories.map((category) => <option value={category.id} key={category.id}>{category.label}</option>)}</select></div><textarea className="w-full rounded border p-3" name="excerpt" rows={3} defaultValue={initial.excerpt} placeholder="Standfirst / excerpt" /><input type="hidden" name="featuredMediaId" value={mediaId} />
-    <div className="grid gap-5 lg:grid-cols-2"><section className="rounded border p-4"><div className="flex flex-wrap gap-2 border-b pb-3">{tools.map(([label, onClick, className]) => <button type="button" key={label} onMouseDown={preserveSelection} onClick={onClick} className={`rounded border px-3 py-1 ${className}`}>{label}</button>)}<label className="cursor-pointer rounded border px-3 py-1">{uploading ? "Uploading…" : "Image"}<input className="hidden" type="file" accept="image/*" disabled={uploading} onChange={(event) => upload(event.target.files?.[0])} /></label></div><div ref={editor} contentEditable suppressContentEditableWarning onInput={sync} className="min-h-80 p-4 text-lg leading-8 outline-none" /></section><aside className="rounded border bg-slate-50 p-6"><p className="text-xs font-bold uppercase tracking-widest text-sky-700">Live preview</p><div className="article-content mt-3 text-base leading-7" dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(previewHtml) }} /></aside></div>
-    <textarea ref={body} className="hidden" name="body" defaultValue={initial.body} required />{image && <div className="flex items-center gap-3"><img src={image} alt="Featured preview" className="h-20 w-28 rounded object-cover" /><span className="text-sm text-slate-600">Featured image selected</span></div>}<p className="text-sm text-slate-500">Select text before using a toolbar action. Content is sanitized before saving.</p>{saveError && <p className="text-sm font-medium text-red-700">{saveError}</p>}<button disabled={saving} className="rounded bg-slate-950 px-5 py-3 font-semibold text-white disabled:opacity-50">{saving ? "Saving…" : "Save draft"}</button>
+    <div className="grid gap-5 xl:grid-cols-2"><section className="overflow-hidden rounded border"><div className="flex flex-wrap gap-2 border-b bg-slate-50 p-3">{tools.map(([label, onClick, className]) => <button type="button" key={label} onMouseDown={preserveSelection} onClick={onClick} className={`rounded border bg-white px-3 py-1 text-sm ${className}`}>{label}</button>)}<label className="cursor-pointer rounded border bg-white px-3 py-1 text-sm">{uploading ? "Uploading…" : "Upload image"}<input className="hidden" type="file" accept="image/*" disabled={uploading} onChange={(event) => upload(event.target.files?.[0])} /></label></div><div ref={editor} contentEditable suppressContentEditableWarning onInput={sync} className="article-content min-h-[32rem] p-5 text-lg leading-8 outline-none" /></section><aside className="rounded border bg-slate-50 p-6"><p className="text-xs font-bold uppercase tracking-widest text-sky-700">Live preview</p><div className="article-content mt-3 text-base leading-7" dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(previewHtml) }} /></aside></div>
+    <textarea ref={body} className="hidden" name="body" defaultValue={initial.body} required />{image && <div className="flex items-center gap-3"><img src={image} alt="Featured preview" className="h-20 w-28 rounded object-cover" /><span className="text-sm text-slate-600">Featured image selected</span></div>}<p className="text-sm text-slate-500">Images include editable captions. Video embeds are restricted to YouTube and Vimeo. Content is sanitized before saving.</p>{saveError && <p className="text-sm font-medium text-red-700">{saveError}</p>}<button disabled={saving} className="rounded bg-slate-950 px-5 py-3 font-semibold text-white disabled:opacity-50">{saving ? "Saving…" : "Save draft"}</button>
   </form>;
 }

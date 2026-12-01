@@ -12,8 +12,12 @@ body { @apply min-h-screen bg-slate-50 text-slate-950 antialiased; }
 .article-content blockquote { @apply my-7 border-l-4 border-sky-700 pl-5 text-xl italic text-slate-700; }
 .article-content a { @apply font-semibold text-sky-700 underline underline-offset-4; }
 .article-content figure { @apply my-8; }
+.article-content figure[data-align="left"] { @apply mr-6 max-w-md; }
+.article-content figure[data-align="center"] { @apply mx-auto max-w-2xl; }
+.article-content figure[data-align="wide"] { @apply max-w-none; }
 .article-content img { @apply w-full rounded-lg; }
 .article-content figcaption { @apply mt-2 text-center text-sm text-slate-500; }
+.article-content iframe { @apply aspect-video w-full rounded-lg border-0; }
 .article-content table { @apply my-7 w-full border-collapse text-left text-base; }
 .article-content th { @apply border bg-slate-100 p-3 font-bold; }
 .article-content td { @apply border p-3 align-top; }
