@@ -1,0 +1,7 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/admin-auth";
+import { prisma } from "@/lib/prisma";
+const clean = (v: FormDataEntryValue | null) => String(v ?? "").trim();
+export async function updateMedia(form: FormData) { const session = await requireAdmin(["SUPER_ADMIN", "ADMINISTRATOR", "EDITOR_IN_CHIEF", "EDITOR", "JOURNALIST", "AUTHOR"]); const id = clean(form.get("id")); await prisma.media.update({ where: { id }, data: { title: clean(form.get("title")) || null, altText: clean(form.get("altText")) || null, caption: clean(form.get("caption")) || null, description: clean(form.get("description")) || null } }); await prisma.auditLog.create({ data: { actorId: session.sub, action: "MEDIA_UPDATED", entityType: "Media", entityId: id } }); revalidatePath("/admin/media"); }
+export async function deleteMedia(form: FormData) { const session = await requireAdmin(["SUPER_ADMIN", "ADMINISTRATOR"]); const id = clean(form.get("id")); const media = await prisma.media.findUniqueOrThrow({ where: { id }, include: { _count: { select: { articleMedia: true } } } }); if (media._count.articleMedia) throw new Error("This file is still used by an article and cannot be deleted."); await prisma.media.delete({ where: { id } }); await prisma.auditLog.create({ data: { actorId: session.sub, action: "MEDIA_DELETED", entityType: "Media", entityId: id } }); revalidatePath("/admin/media"); }

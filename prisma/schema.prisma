@@ -98,6 +98,9 @@ model AuthorProfile {
   userId String @unique
   slug String @unique
   bio String?
+  designation String?
+  profileImageUrl String?
+  socialLinks Json?
   user User @relation(fields:[userId], references:[id], onDelete:Cascade)
   articles ArticleAuthor[]
 }
@@ -112,6 +115,10 @@ model Category {
   id String @id @default(cuid())
   parentId String?
   slug String @unique
+  description String?
+  imageUrl String?
+  seoTitle String?
+  seoDescription String?
   sortOrder Int @default(0)
   parent Category? @relation("CategoryTree", fields:[parentId], references:[id])
   children Category[] @relation("CategoryTree")
@@ -171,6 +178,8 @@ model Article {
   gallery ArticleMedia[]
   seo SeoMetadata?
   metrics ArticleMetric[]
+  likes ArticleLike[]
+  bookmarks ArticleBookmark[]
   @@index([status, publishedAt])
   @@index([scheduledFor])
 }
@@ -244,7 +253,10 @@ model Media {
   provider String
   storageKey String @unique
   url String
+  title String?
   altText String?
+  caption String?
+  description String?
   metadata Json?
   createdAt DateTime @default(now())
   articleMedia ArticleMedia[]
@@ -271,6 +283,24 @@ model Comment {
   parent Comment? @relation("CommentThread", fields:[parentId], references:[id])
   replies Comment[] @relation("CommentThread")
   @@index([articleId, status, createdAt])
+}
+model ArticleLike {
+  id String @id @default(cuid())
+  articleId String
+  visitorKey String
+  createdAt DateTime @default(now())
+  article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+  @@unique([articleId, visitorKey])
+  @@index([articleId, createdAt])
+}
+model ArticleBookmark {
+  id String @id @default(cuid())
+  articleId String
+  visitorKey String
+  createdAt DateTime @default(now())
+  article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+  @@unique([articleId, visitorKey])
+  @@index([articleId, createdAt])
 }
 model ArticleMetric {
   id String @id @default(cuid())
@@ -301,6 +331,13 @@ model AiContentRecord {
   createdAt DateTime @default(now())
   completedAt DateTime?
   @@index([status, createdAt])
+}
+model WebsiteSetting {
+  id String @id @default(cuid())
+  key String @unique
+  value Json
+  updatedById String?
+  updatedAt DateTime @updatedAt
 }
 model AuditLog {
   id String @id @default(cuid())
