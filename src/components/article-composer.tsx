@@ -45,6 +45,34 @@ export function ArticleComposer({ action, categories, initial = {} }: Props) {
     const element = node instanceof Element ? node : node?.parentElement;
     return element?.closest("figure") ?? null;
   };
+  const selectedTableCell = () => {
+    const node = window.getSelection()?.anchorNode;
+    const element = node instanceof Element ? node : node?.parentElement;
+    return element?.closest("td, th") as HTMLTableCellElement | null;
+  };
+  const selectedTable = () => selectedTableCell()?.closest("table") as HTMLTableElement | null;
+  const requireTable = () => {
+    const table = selectedTable();
+    if (!table) alert("Place the cursor in a table cell first.");
+    return table;
+  };
+  const addTableRow = () => {
+    const table = requireTable(); if (!table) return;
+    const columns = table.rows[0]?.cells.length || 1; const row = table.insertRow(-1);
+    for (let index = 0; index < columns; index += 1) row.insertCell().textContent = "New cell";
+    sync();
+  };
+  const deleteTableRow = () => { const cell = selectedTableCell(); const table = requireTable(); const row = cell?.parentElement as HTMLTableRowElement | null; if (!cell || !table || !row) return; if (table.rows.length === 1) return alert("A table needs at least one row. Use Remove table instead."); table.deleteRow(row.rowIndex); sync(); };
+  const addTableColumn = () => { const table = requireTable(); if (!table) return; Array.from(table.rows).forEach((row) => { const cell = row.insertCell(-1); cell.textContent = row.parentElement?.tagName === "THEAD" ? "Heading" : "New cell"; }); sync(); };
+  const deleteTableColumn = () => { const cell = selectedTableCell(); const table = requireTable(); if (!cell || !table) return; const column = cell.cellIndex; if ((table.rows[0]?.cells.length ?? 0) === 1) return alert("A table needs at least one column. Use Remove table instead."); Array.from(table.rows).forEach((row) => row.deleteCell(column)); sync(); };
+  const toggleHeaderRow = () => {
+    const table = requireTable(); if (!table || !table.rows[0]) return;
+    const firstRow = table.rows[0]; const shouldBeHeader = !table.tHead;
+    if (shouldBeHeader) { const thead = table.createTHead(); thead.appendChild(firstRow); Array.from(firstRow.cells).forEach((cell) => { if (cell.tagName === "TD") { const th = document.createElement("th"); th.innerHTML = cell.innerHTML; cell.replaceWith(th); } }); }
+    else { const tbody = table.tBodies[0] || table.createTBody(); tbody.insertBefore(firstRow, tbody.firstChild); Array.from(firstRow.cells).forEach((cell) => { if (cell.tagName === "TH") { const td = document.createElement("td"); td.innerHTML = cell.innerHTML; cell.replaceWith(td); } }); if (table.tHead?.rows.length === 0) table.deleteTHead(); }
+    sync();
+  };
+  const removeTable = () => { const table = requireTable(); if (!table) return; table.remove(); sync(); };
   const addLink = (internal = false) => {
     const url = window.prompt(internal ? "Internal article path (for example /category/world/article-slug)" : "External link URL (https://…)");
     if (!url) return;
@@ -94,8 +122,10 @@ export function ArticleComposer({ action, categories, initial = {} }: Props) {
     ["H2", () => command("formatBlock", "<h2>"), ""], ["H3", () => command("formatBlock", "<h3>"), ""],
     ["Bold", () => command("bold"), "font-bold"], ["Italic", () => command("italic"), "italic"], ["Underline", () => command("underline"), "underline"],
     ["Bullets", () => command("insertUnorderedList"), ""], ["Numbered", () => command("insertOrderedList"), ""], ["Quote", () => command("formatBlock", "<blockquote>"), ""],
+    ["Unquote", () => command("formatBlock", "<p>"), ""], ["Left", () => command("justifyLeft"), ""], ["Center", () => command("justifyCenter"), ""], ["Right", () => command("justifyRight"), ""], ["Justify", () => command("justifyFull"), ""],
     ["External link", () => addLink(), ""], ["Internal link", () => addLink(true), ""], ["Rule", () => command("insertHorizontalRule"), ""],
     ["Table", () => command("insertHTML", "<table><thead><tr><th>Heading 1</th><th>Heading 2</th><th>Heading 3</th></tr></thead><tbody><tr><td>Cell</td><td>Cell</td><td>Cell</td></tr><tr><td>Cell</td><td>Cell</td><td>Cell</td></tr></tbody></table><p><br></p>"), ""],
+    ["+ Row", addTableRow, ""], ["− Row", deleteTableRow, ""], ["+ Column", addTableColumn, ""], ["− Column", deleteTableColumn, ""], ["Header row", toggleHeaderRow, ""], ["Remove table", removeTable, ""],
     ["Video", addVideo, ""], ["Align left", () => { const figure = selectedFigure(); if (!figure) return alert("Place the cursor in an image or video first."); figure.setAttribute("data-align", "left"); sync(); }, ""],
     ["Align center", () => { const figure = selectedFigure(); if (!figure) return alert("Place the cursor in an image or video first."); figure.setAttribute("data-align", "center"); sync(); }, ""], ["Align wide", () => { const figure = selectedFigure(); if (!figure) return alert("Place the cursor in an image or video first."); figure.setAttribute("data-align", "wide"); sync(); }, ""],
     ["Undo", () => command("undo"), ""], ["Redo", () => command("redo"), ""],
