@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sanitizeArticleHtml } from "@/lib/article-content";
 
@@ -17,6 +17,9 @@ export function ArticleComposer({ action, categories, initial = {} }: Props) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [previewHtml, setPreviewHtml] = useState(initial.body || "<p>Start writing your article…</p>");
+  useEffect(() => {
+    if (editor.current) editor.current.innerHTML = initial.body || "<p>Start writing your article…</p>";
+  }, [initial.body]);
   const sync = () => { if (editor.current && body.current) { body.current.value = editor.current.innerHTML; setPreviewHtml(editor.current.innerHTML); } };
   const command = (name: string, value?: string) => { editor.current?.focus(); document.execCommand(name, false, value); sync(); };
   const preserveSelection = (event: React.MouseEvent<HTMLButtonElement>) => event.preventDefault();
@@ -27,7 +30,7 @@ export function ArticleComposer({ action, categories, initial = {} }: Props) {
   return <form className="mt-8 max-w-5xl space-y-5 rounded-lg bg-white p-6 shadow-sm" onSubmit={save}>
     {initial.id && <input type="hidden" name="articleId" value={initial.id} />}<div className="flex flex-wrap justify-between gap-3"><h1 className="text-4xl font-black">{initial.id ? "Edit article" : "New article"}</h1><button type="button" onClick={aiDraft} disabled={generating} className="rounded bg-sky-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{generating ? "Creating draft…" : "Create with AI"}</button></div>
     <input className="w-full rounded border p-3 text-xl font-bold" name="title" defaultValue={initial.title} required placeholder="Headline" /><div className="grid gap-4 md:grid-cols-2"><input className="rounded border p-3" name="slug" defaultValue={initial.slug} required={!!initial.id} placeholder="Optional URL slug" /><select className="rounded border p-3" name="categoryId" defaultValue={initial.categoryId ?? ""}><option value="">Choose a category</option>{categories.map((category) => <option value={category.id} key={category.id}>{category.label}</option>)}</select></div><textarea className="w-full rounded border p-3" name="excerpt" rows={3} defaultValue={initial.excerpt} placeholder="Standfirst / excerpt" /><input type="hidden" name="featuredMediaId" value={mediaId} />
-    <div className="grid gap-5 lg:grid-cols-2"><section className="rounded border p-4"><div className="flex flex-wrap gap-2 border-b pb-3">{tools.map(([label, onClick, className]) => <button type="button" key={label} onMouseDown={preserveSelection} onClick={onClick} className={`rounded border px-3 py-1 ${className}`}>{label}</button>)}<label className="cursor-pointer rounded border px-3 py-1">{uploading ? "Uploading…" : "Image"}<input className="hidden" type="file" accept="image/*" disabled={uploading} onChange={(event) => upload(event.target.files?.[0])} /></label></div><div ref={editor} contentEditable suppressContentEditableWarning onInput={sync} className="min-h-80 p-4 text-lg leading-8 outline-none" dangerouslySetInnerHTML={{ __html: initial.body || "<p>Start writing your article…</p>" }} /></section><aside className="rounded border bg-slate-50 p-6"><p className="text-xs font-bold uppercase tracking-widest text-sky-700">Live preview</p><div className="article-content mt-3 text-base leading-7" dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(previewHtml) }} /></aside></div>
+    <div className="grid gap-5 lg:grid-cols-2"><section className="rounded border p-4"><div className="flex flex-wrap gap-2 border-b pb-3">{tools.map(([label, onClick, className]) => <button type="button" key={label} onMouseDown={preserveSelection} onClick={onClick} className={`rounded border px-3 py-1 ${className}`}>{label}</button>)}<label className="cursor-pointer rounded border px-3 py-1">{uploading ? "Uploading…" : "Image"}<input className="hidden" type="file" accept="image/*" disabled={uploading} onChange={(event) => upload(event.target.files?.[0])} /></label></div><div ref={editor} contentEditable suppressContentEditableWarning onInput={sync} className="min-h-80 p-4 text-lg leading-8 outline-none" /></section><aside className="rounded border bg-slate-50 p-6"><p className="text-xs font-bold uppercase tracking-widest text-sky-700">Live preview</p><div className="article-content mt-3 text-base leading-7" dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(previewHtml) }} /></aside></div>
     <textarea ref={body} className="hidden" name="body" defaultValue={initial.body} required />{image && <div className="flex items-center gap-3"><img src={image} alt="Featured preview" className="h-20 w-28 rounded object-cover" /><span className="text-sm text-slate-600">Featured image selected</span></div>}<p className="text-sm text-slate-500">Select text before using a toolbar action. Content is sanitized before saving.</p>{saveError && <p className="text-sm font-medium text-red-700">{saveError}</p>}<button disabled={saving} className="rounded bg-slate-950 px-5 py-3 font-semibold text-white disabled:opacity-50">{saving ? "Saving…" : "Save draft"}</button>
   </form>;
 }
