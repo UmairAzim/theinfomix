@@ -165,6 +165,8 @@ model Article {
   status ContentStatus @default(DRAFT)
   publishedAt DateTime?
   scheduledFor DateTime?
+  deletedAt DateTime?
+  deletedById String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   translations ArticleTranslation[]
@@ -182,6 +184,7 @@ model Article {
   bookmarks ArticleBookmark[]
   @@index([status, publishedAt])
   @@index([scheduledFor])
+  @@index([deletedAt])
 }
 model ArticleTranslation {
   id String @id @default(cuid())
@@ -274,6 +277,7 @@ model Comment {
   id String @id @default(cuid())
   articleId String
   userId String?
+  guestName String?
   parentId String?
   body String
   status CommentStatus @default(PENDING)

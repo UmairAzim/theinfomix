@@ -1,0 +1,6 @@
+import { ContentStatus } from "@prisma/client";
+import { NextResponse } from "next/server";
+import { allowRequest } from "@/lib/rate-limit";
+import { prisma } from "@/lib/prisma";
+
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) { const { id } = await params; const ip = request.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown"; if (!allowRequest(`comment:${ip}`, 5, 60 * 60_000)) return NextResponse.json({ error: "Please try again later." }, { status: 429 }); const input = await request.json().catch(() => null); const name = String(input?.name ?? "").trim().slice(0, 80); const body = String(input?.body ?? "").trim().slice(0, 3000); if (!name || body.length < 3) return NextResponse.json({ error: "Name and a comment of at least three characters are required." }, { status: 400 }); const article = await prisma.article.findFirst({ where: { id, status: ContentStatus.PUBLISHED, publishedAt: { lte: new Date() }, deletedAt: null } }); if (!article) return NextResponse.json({ error: "Article not found." }, { status: 404 }); await prisma.comment.create({ data: { articleId: id, guestName: name, body } }); return NextResponse.json({ ok: true, message: "Thanks. Your comment is awaiting moderation." }, { status: 201 }); }
