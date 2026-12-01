@@ -4,3 +4,17 @@
 
 :root { color-scheme: light; }
 body { @apply min-h-screen bg-slate-50 text-slate-950 antialiased; }
+.article-content h2 { @apply mt-10 text-3xl font-black tracking-tight; }
+.article-content h3 { @apply mt-7 text-2xl font-bold; }
+.article-content p { @apply my-5; }
+.article-content ul { @apply my-5 list-disc space-y-2 pl-6; }
+.article-content ol { @apply my-5 list-decimal space-y-2 pl-6; }
+.article-content blockquote { @apply my-7 border-l-4 border-sky-700 pl-5 text-xl italic text-slate-700; }
+.article-content a { @apply font-semibold text-sky-700 underline underline-offset-4; }
+.article-content figure { @apply my-8; }
+.article-content img { @apply w-full rounded-lg; }
+.article-content figcaption { @apply mt-2 text-center text-sm text-slate-500; }
+.article-content table { @apply my-7 w-full border-collapse text-left text-base; }
+.article-content th { @apply border bg-slate-100 p-3 font-bold; }
+.article-content td { @apply border p-3 align-top; }
+.article-content hr { @apply my-8 border-slate-300; }
