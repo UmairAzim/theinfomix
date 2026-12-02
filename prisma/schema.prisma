@@ -145,7 +145,9 @@ model Country {
   id String @id @default(cuid())
   iso2 String @unique
   iso3 String @unique
+  slug String @unique
   region String?
+  flagUrl String?
   profiles CountryProfile[]
   articles ArticleCountry[]
 }
@@ -155,6 +157,11 @@ model CountryProfile {
   localeCode String
   name String
   facts Json?
+  seoTitle String?
+  seoDescription String?
+  sourceUrl String?
+  verifiedAt DateTime?
+  disclaimer String?
   updatedAt DateTime @updatedAt
   country Country @relation(fields:[countryId], references:[id], onDelete:Cascade)
   @@unique([countryId, localeCode])
@@ -167,6 +174,8 @@ model Article {
   scheduledFor DateTime?
   deletedAt DateTime?
   deletedById String?
+  trendingPinned Boolean @default(false)
+  trendingExcluded Boolean @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   translations ArticleTranslation[]
@@ -311,6 +320,11 @@ model ArticleMetric {
   articleId String
   bucketStart DateTime
   views Int @default(0)
+  uniqueVisitors Int @default(0)
+  readingSeconds Int @default(0)
+  shares Int @default(0)
+  likes Int @default(0)
+  bookmarks Int @default(0)
   score Float @default(0)
   article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
   @@unique([articleId, bucketStart])
@@ -321,7 +335,29 @@ model SeoMetadata {
   articleId String @unique
   robots String?
   structuredData Json?
+  seoTitle String?
+  metaDescription String?
+  focusKeyword String?
+  secondaryKeywords Json?
+  canonicalUrl String?
+  ogTitle String?
+  ogDescription String?
+  socialImageUrl String?
   article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+}
+model Advertisement {
+  id String @id @default(cuid())
+  name String
+  placement String
+  html String?
+  imageUrl String?
+  targetUrl String?
+  enabled Boolean @default(false)
+  startsAt DateTime?
+  endsAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([placement, enabled, startsAt, endsAt])
 }
 model AiContentRecord {
   id String @id @default(cuid())
