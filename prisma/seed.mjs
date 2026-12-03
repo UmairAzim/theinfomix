@@ -40,7 +40,18 @@ async function main() {
     });
   }
 
-  // 3. Seed all 8 CMS roles
+  // 3. Seed starter country profiles. Editors can update every field in CMS.
+  const countries = [
+    { iso2: 'PK', iso3: 'PAK', slug: 'pakistan', name: 'Pakistan', region: 'South Asia', facts: { capital: 'Islamabad', currency: 'Pakistani rupee (PKR)', languages: 'Urdu and English', timeZones: 'Pakistan Standard Time (UTC+5)', climate: 'Varies by region and elevation', economy: 'Diversified emerging economy', costOfLiving: 'Varies by city and lifestyle', tourism: 'Mountains, heritage, cities and coastal areas', visas: 'Check the official government visa portal before travel', education: 'Public and private institutions', healthcare: 'Public and private providers', safety: 'Review official travel advice before travel', majorCities: 'Karachi, Lahore, Islamabad, Peshawar, Quetta', employment: 'Opportunities vary by sector and location' }, sourceUrl: 'https://www.pakistan.gov.pk/', disclaimer: 'Information is an editorial overview. Confirm visas, costs, regulations and safety advice with official sources before making decisions.' },
+    { iso2: 'AE', iso3: 'ARE', slug: 'united-arab-emirates', name: 'United Arab Emirates', region: 'Middle East', facts: { capital: 'Abu Dhabi', currency: 'UAE dirham (AED)', languages: 'Arabic; English widely used', timeZones: 'Gulf Standard Time (UTC+4)', climate: 'Arid and hot for much of the year', economy: 'Diversified economy with trade, tourism and services', costOfLiving: 'Varies significantly by emirate and neighbourhood', tourism: 'Cities, beaches, culture and desert experiences', visas: 'Check official immigration guidance before travel', education: 'International and local education options', healthcare: 'Public and private providers', safety: 'Review official travel advice before travel', majorCities: 'Dubai, Abu Dhabi, Sharjah, Ajman', employment: 'International business and service sectors' }, sourceUrl: 'https://u.ae/', disclaimer: 'Information is an editorial overview. Confirm visas, costs, regulations and safety advice with official sources before making decisions.' },
+    { iso2: 'GB', iso3: 'GBR', slug: 'united-kingdom', name: 'United Kingdom', region: 'Europe', facts: { capital: 'London', currency: 'Pound sterling (GBP)', languages: 'English', timeZones: 'GMT/BST', climate: 'Temperate maritime', economy: 'Advanced services-led economy', costOfLiving: 'Varies substantially by region', tourism: 'Historic cities, countryside and cultural attractions', visas: 'Check official UK government guidance before travel', education: 'Schools, colleges and universities', healthcare: 'National and private services', safety: 'Review official travel advice before travel', majorCities: 'London, Birmingham, Manchester, Glasgow, Liverpool', employment: 'Broad professional, technology, services and creative sectors' }, sourceUrl: 'https://www.gov.uk/', disclaimer: 'Information is an editorial overview. Confirm visas, costs, regulations and safety advice with official sources before making decisions.' },
+  ];
+  for (const country of countries) {
+    const record = await prisma.country.upsert({ where: { iso2: country.iso2 }, update: { iso3: country.iso3, slug: country.slug, region: country.region }, create: { iso2: country.iso2, iso3: country.iso3, slug: country.slug, region: country.region } });
+    await prisma.countryProfile.upsert({ where: { countryId_localeCode: { countryId: record.id, localeCode: 'en' } }, update: { name: country.name, facts: country.facts, sourceUrl: country.sourceUrl, verifiedAt: new Date(), disclaimer: country.disclaimer }, create: { countryId: record.id, localeCode: 'en', name: country.name, facts: country.facts, sourceUrl: country.sourceUrl, verifiedAt: new Date(), disclaimer: country.disclaimer } });
+  }
+
+  // 4. Seed all 8 CMS roles
   const roles = [
     { key: 'SUPER_ADMIN', name: 'Super Admin' },
     { key: 'ADMINISTRATOR', name: 'Administrator' },
