@@ -6,3 +6,6 @@ coverage
 *.log
 .neon
 .neon-config
+
+.npm-cache/
+work/
