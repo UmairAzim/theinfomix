@@ -1,0 +1,3 @@
+import { NextResponse } from "next/server";
+export const dynamic = "force-dynamic";
+export function GET() { const root = process.env.APP_URL ?? "https://theinfomix.com"; const urls = ["pages", "articles", "categories", "countries", "authors"].map(type => `<sitemap><loc>${root}/sitemaps/${type}.xml</loc></sitemap>`).join(""); return new NextResponse(`<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</sitemapindex>`, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } }); }

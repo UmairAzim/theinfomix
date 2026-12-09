@@ -191,6 +191,7 @@ model Article {
   metrics ArticleMetric[]
   likes ArticleLike[]
   bookmarks ArticleBookmark[]
+  visitors ArticleVisitor[]
   @@index([status, publishedAt])
   @@index([scheduledFor])
   @@index([deletedAt])
@@ -329,6 +330,16 @@ model ArticleMetric {
   article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
   @@unique([articleId, bucketStart])
   @@index([bucketStart, score])
+}
+model ArticleVisitor {
+  id String @id @default(cuid())
+  articleId String
+  visitorKey String
+  bucketStart DateTime
+  createdAt DateTime @default(now())
+  article Article @relation(fields:[articleId], references:[id], onDelete:Cascade)
+  @@unique([articleId, visitorKey, bucketStart])
+  @@index([bucketStart])
 }
 model SeoMetadata {
   id String @id @default(cuid())

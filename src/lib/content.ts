@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 
 const locale = "en";
 const publishedWhere: Prisma.ArticleWhereInput = { status: ContentStatus.PUBLISHED, publishedAt: { lte: new Date() } };
-const include = { translations: { where: { localeCode: locale }, take: 1 }, authors: { include: { author: true }, orderBy: { displayOrder: "asc" as const } }, categories: { include: { category: { include: { translations: { where: { localeCode: locale }, take: 1 } } } } }, tags: { include: { tag: true } }, gallery: { include: { media: true }, orderBy: { displayOrder: "asc" as const } }, metrics: true } satisfies Prisma.ArticleInclude;
+const include = { translations: { where: { localeCode: locale }, take: 1 }, authors: { include: { author: true }, orderBy: { displayOrder: "asc" as const } }, categories: { include: { category: { include: { translations: { where: { localeCode: locale }, take: 1 } } } } }, tags: { include: { tag: true } }, gallery: { include: { media: true }, orderBy: { displayOrder: "asc" as const } }, metrics: true, seo: true } satisfies Prisma.ArticleInclude;
 export type PublicArticle = Prisma.ArticleGetPayload<{ include: typeof include }>;
 export const titleOf = (article: PublicArticle) => article.translations[0]?.title ?? "Untitled";
 export const excerptOf = (article: PublicArticle) => article.translations[0]?.excerpt ?? "";

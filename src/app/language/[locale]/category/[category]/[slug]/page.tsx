@@ -1,0 +1,6 @@
+import ArticlePage, { generateMetadata as defaultMetadata } from "@/app/category/[category]/[slug]/page";
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+export const dynamic = "force-dynamic";
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; category: string; slug: string }> }) { const { locale, category, slug } = await params; const locales = await prisma.locale.findMany({ select: { code: true } }); const metadata = await defaultMetadata({ params: Promise.resolve({ category, slug }) }); return { ...metadata, alternates: { ...(metadata.alternates ?? {}), canonical: `/language/${locale}/category/${category}/${slug}`, languages: Object.fromEntries(locales.map(item => [item.code, item.code === "en" ? `/category/${category}/${slug}` : `/language/${item.code}/category/${category}/${slug}`])) } }; }
+export default async function LocalizedArticlePage({ params }: { params: Promise<{ locale: string; category: string; slug: string }> }) { const { locale, category, slug } = await params; if (!await prisma.locale.findUnique({ where: { code: locale } })) notFound(); return <ArticlePage params={Promise.resolve({ category, slug })} />; }
